@@ -1,0 +1,121 @@
+from customtkinter import*
+import socket
+import threading
+
+client_socket = socket.socket(socket.AF_INET,socket.SOCK_STREAM)
+
+HOST = ""
+PORT = ""
+
+
+window = CTk()
+window.title('logitalk')
+window.geometry("650x350")
+window.configure(fg_color="#a7a5a5")
+
+username_label = None
+username_entry = None
+regestry_button = None
+name = None
+select_menu = False
+def nick_name():
+    global name
+    name = username_entry.get()
+    if name:
+        client_socket.connect((HOST,PORT))
+        client_socket.send(name.encode())
+def open_menu():
+    global select_menu, username_label, username_entry, regestry_button, name
+    if frame.winfo_width() < 200 and not select_menu:
+        frame.configure(width = frame.winfo_width()+20)
+        if frame.winfo_width() >= 180:
+            username_label = CTkLabel(frame,width=150,text="username")
+            username_label.place(x=25,y=50)
+
+            username_entry = CTkEntry(frame,width=150,placeholder_text="username")
+            username_entry.place(x=25,y=90)
+           
+
+            regestry_button = CTkButton(frame,width=150,text="regectraziya",command=nick_name)
+            regestry_button.place(x=25,y=130)
+
+            select_menu = True
+            return
+        window.after(40,open_menu)
+    elif frame.winfo_width() > 40 and select_menu:
+        frame.configure(width = frame.winfo_width()-20)
+        if frame.winfo_width() <= 60:
+            username_label.destroy()
+            username_label = None
+
+            username_entry.destroy()
+            username_entry = None
+
+            regestry_button.destroy()
+            regestry_button = None
+
+            select_menu = False
+            return
+        window.after(40,open_menu)
+
+def send_message(event = None):
+    text = entry.get().strip()
+    if text:
+        chat_width = chat_frame.winfo_width()
+        max_massage_width = int(chat_width * 0.6) if chat_width > 50 else 180
+        client_socket.send(text.encode())
+        massage_label = CTkLabel(chat_frame,text = text,padx=10,pady=5,wraplength=max_massage_width,justify="left")
+        massage_label.pack(anchor = "e",pady=5,padx=10)
+        entry.delete(0,END)
+        chat_frame._parent_canvas.yview_moveto(1.0)
+
+def resv_massage():
+    while True:
+        try:
+            massage = client_socket.recv(1024).decode().strip()
+            if massage:
+                chat_width = chat_frame.winfo_width()
+                max_massage_width = int(chat_width * 0.6) if chat_width > 50 else 180
+                massage_label = CTkLabel(chat_frame,text = massage,padx=10,pady=5,wraplength=max_massage_width,justify="left")
+                massage_label.pack(anchor = "e",pady=5,padx=10)
+                entry.delete(0,END)
+                chat_frame._parent_canvas.yview_moveto(1.0)
+        except:break
+threading.Thread(target=resv_massage).start()
+
+frame = CTkFrame(window,width=40,height=600)
+frame.place(x=0, y=0)
+
+button_menu = CTkButton(window,width=40,height=40,text="-->",command=open_menu)
+button_menu.place(x=0, y=0)
+
+button = CTkButton(window,width=50,height=40,text="t",command=send_message)
+button.place(x=600, y=310)
+
+entry = CTkEntry(window,width=550,height=40,placeholder_text="enter your text")
+entry.place(x=50, y=310)
+
+chat_frame = CTkScrollableFrame(window,fg_color="#cfcece")
+
+
+def ui_adaptive():
+
+
+    chat_frame.configure(width = window.winfo_width()-frame.winfo_width()-20,height = window.winfo_height()-70)
+
+    chat_frame.place(x=frame.winfo_width()+10, y=10)
+
+    entry.configure(width = window.winfo_width()-frame.winfo_width()-button.winfo_width())
+    entry.place(x = frame.winfo_width(),y = window.winfo_height()-entry.winfo_height())
+
+    button.place(x = frame.winfo_width()+entry.winfo_width(),y = window.winfo_height()-button.winfo_height())
+
+    frame.configure(height = window.winfo_height())
+
+
+    window.after(50, ui_adaptive)
+
+
+ui_adaptive()
+
+window.mainloop()
